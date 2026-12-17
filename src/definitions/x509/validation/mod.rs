@@ -18,7 +18,7 @@ use super::{
 mod error;
 mod extensions;
 mod names;
-pub(super) mod signature;
+pub(crate) mod signature;
 pub(super) mod validity;
 
 /// Ruleset for X5Chain validation.
@@ -85,7 +85,7 @@ fn mdl_validate_inner<'a: 'b, 'b>(
     println!("Document Signer {:#?}", document_signer);
     let mut trust_anchor_candidates =
         find_trust_anchor_candidates(document_signer, trust_anchors, TrustPurpose::Iaca);
-    
+
     //println!("TAC: {#:?}", trust_anchor_candidates);
     let Some(iaca) = trust_anchor_candidates.next() else {
         outcome

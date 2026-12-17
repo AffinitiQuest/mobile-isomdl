@@ -233,6 +233,7 @@
 //! ```
 pub mod cbor;
 pub mod cose;
+pub mod data_integrity;
 pub mod definitions;
 pub mod issuance;
 pub mod presentation;

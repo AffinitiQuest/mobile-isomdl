@@ -21,14 +21,14 @@
 use ciborium::Value as CborValue;
 use coset::{CoseSign1, Label};
 use der::{Decode, DecodePem, EncodePem};
-use p256::ecdsa::{Signature, VerifyingKey};
+use crate::cose::verifying_key::{AnyVerifyingKey, RawSignature};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 use x509_cert::Certificate;
 
 use crate::cbor;
 use crate::cose::MaybeTagged;
 
-use super::util::{common_name_or_unknown, public_key};
+use super::util::common_name_or_unknown;
 use super::validation::signature::issuer_signed_subject;
 use super::validation::validity::check_validity_period;
 use super::x5chain::X5CHAIN_COSE_HEADER_LABEL;
@@ -133,7 +133,7 @@ impl VerifiedVical {
 /// success, since that's the certificate that actually produced the VICAL's signature; trust in
 /// the leaf comes from a fully-verified signature chain connecting it to a certificate an
 /// independent anchor actually signed, not from the leaf appearing in `trust_anchors` itself.
-fn verifying_key_for_signature(embedded_chain: &[Certificate], trust_anchors: &[Certificate]) -> Result<VerifyingKey> {
+fn verifying_key_for_signature(embedded_chain: &[Certificate], trust_anchors: &[Certificate]) -> Result<AnyVerifyingKey> {
     let (leaf, rest) = embedded_chain.split_first().ok_or(VicalError::MissingEmbeddedX5Chain)?;
 
     let leaf_errors = check_validity_period(leaf);
@@ -151,7 +151,7 @@ fn verifying_key_for_signature(embedded_chain: &[Certificate], trust_anchors: &[
             .iter()
             .any(|anchor| check_validity_period(anchor).is_empty() && issuer_signed_subject(subject, anchor));
         if trusted {
-            return public_key::<p256::NistP256>(leaf)
+            return AnyVerifyingKey::from_certificate(leaf)
                 .map_err(|e| VicalError::MalformedTrustAnchorCertificate(e.to_string()));
         }
 
@@ -319,7 +319,7 @@ pub fn verify_vical(vical_bytes: &[u8], trust_anchor_chain_pems: &[String]) -> R
         let verifying_key = verifying_key_for_signature(&embedded_chain, &trust_anchors)?;
 
         cose_sign1
-            .verify::<VerifyingKey, Signature>(&verifying_key, None, None)
+            .verify::<AnyVerifyingKey, RawSignature>(&verifying_key, None, None)
             .into_result()
             .map_err(VicalError::SignatureNotVerified)?;
     }

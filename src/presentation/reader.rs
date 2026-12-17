@@ -39,6 +39,7 @@ use super::authentication::{
 use crate::definitions::{Mso, x509};
 use crate::cose::sign1::PreparedCoseSign1;
 use crate::cose::SignatureAlgorithm;
+use crate::cose::verifying_key::AnyVerifyingKey;
 use crate::definitions::device_request::ReaderAuth;
 use crate::presentation::authentication::mdoc::check_expiry;
 use crate::presentation::authentication::ResponseAuthenticationOutcomes;
@@ -606,12 +607,18 @@ impl SessionManager {
         let validation_errors = x509::validation::ValidationRuleset::Mdl
             .validate(&x5chain, &self.trust_anchor_registry)
             .errors;
+        let doc_type = &document.doc_type;
         if validation_errors.is_empty() {
+            let issuer_key = AnyVerifyingKey::from_certificate(x5chain.end_entity_certificate())
+                .map(|k| k.jose_alg())
+                .unwrap_or("unknown");
             match issuer_authentication(x5chain, &document.issuer_signed) {
                 Ok(_) => {
+                    log::info!("[mdoc_issuer_auth] {doc_type}: issuer signature VERIFIED ({issuer_key} document signer key, chain valid)");
                     validated_response.issuer_authentication = AuthenticationStatus::Valid;
                 }
                 Err(e) => {
+                    log::info!("[mdoc_issuer_auth] {doc_type}: issuer signature FAILED ({issuer_key} document signer key): {e:?}");
                     validated_response.issuer_authentication = AuthenticationStatus::Invalid;
                     validated_response.errors.insert(
                         "issuer_authentication_errors".to_string(),
@@ -620,6 +627,7 @@ impl SessionManager {
                 }
             }
         } else {
+            log::info!("[mdoc_issuer_auth] {doc_type}: issuer certificate chain FAILED: {validation_errors:?}");
             validated_response
                 .errors
                 .insert("certificate_errors".to_string(), json!(validation_errors));
@@ -627,11 +635,14 @@ impl SessionManager {
         };
 
         if let Err(e) = verify_issuer_signed_item_digests(&document.issuer_signed) {
+            log::info!("[mdoc_issuer_auth] {doc_type}: disclosed item digests FAILED: {e:?}");
             validated_response.issuer_authentication = AuthenticationStatus::Invalid;
             validated_response.errors.insert(
                 "digest_verification_errors".to_string(),
                 json!(vec![format!("{e:?}")]),
             );
+        } else {
+            log::info!("[mdoc_issuer_auth] {doc_type}: disclosed item digests VERIFIED");
         }
 
         validated_response
@@ -706,12 +717,15 @@ fn leaf_certificate_crl_distribution_point(leaf_cert: &x509_cert::Certificate) -
         })
 }
 
+/// Whether a received document is of the requested format. The request may name a format by our short name or by its
+/// standard identifier (OID4VP / SD-JWT VC): `mso_mdoc`, `jwt_vc_json` / `vc+jwt`, `dc+sd-jwt` (and the older
+/// `vc+sd-jwt`), `vc+ldp`. A JWT VC and an SD-JWT (which has `~`-separated disclosures) do not satisfy each other.
 fn format_matches_document(format: &str, document: &Document) -> bool {
-    match (format, document) {
-        ("mdoc", Document::MsoMdoc(_)) => true,
-        ("w3cjwt", Document::W3cVc(d)) => !d.jwt.contains('~'),
-        ("sd-jwt", Document::W3cVc(d)) => d.jwt.contains('~'),
-        ("ldp_vc", Document::LdpVc(_)) => true,
+    match (format.trim().to_ascii_lowercase().as_str(), document) {
+        ("mdoc" | "mso_mdoc", Document::MsoMdoc(_)) => true,
+        ("w3cjwt" | "jwt_vc_json" | "jwt_vc" | "vc+jwt", Document::W3cVc(d)) => !d.jwt.contains('~'),
+        ("sd-jwt" | "dc+sd-jwt" | "vc+sd-jwt", Document::W3cVc(d)) => d.jwt.contains('~'),
+        ("ldp_vc" | "vc+ldp", Document::LdpVc(_)) => true,
         _ => false,
     }
 }
@@ -975,5 +989,42 @@ pub mod test {
           ]
         );
         assert_eq!(json, expected)
+    }
+
+    /// The W3C document of a wallet-built DeviceResponse fixture (JWT VC or SD-JWT).
+    fn w3c_document(fixture: &str) -> Document {
+        let fixture: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let bytes = hex::decode(fixture["device_response"].as_str().unwrap()).unwrap();
+        let response: crate::definitions::device_response::DeviceResponse = crate::cbor::from_slice(&bytes).unwrap();
+        response.documents.unwrap().into_inner().remove(0)
+    }
+
+    /// Requests name formats by our short names or by their standard identifiers (proofs mapped from OID4VP use
+    /// `dc+sd-jwt`); a JWT VC and an SD-JWT never satisfy each other.
+    #[test]
+    fn requested_format_accepts_standard_identifiers() {
+        let jwt_vc = w3c_document(include_str!("../../test/presentation/pq/w3c_jwt_vc_holder_es256.json"));
+        let sd_jwt = w3c_document(include_str!("../../test/presentation/pq/w3c_sd_jwt_holder_es256.json"));
+        let ldp_vc = Document::LdpVc(crate::definitions::device_response::LdpVcDocument {
+            doc_type: "TemporaryResidentVisa".into(),
+            ldp_vc: "{}".into(),
+            errors: None,
+            signed_issuer_metadata: None,
+        });
+        for format in ["sd-jwt", "dc+sd-jwt", "vc+sd-jwt", "DC+SD-JWT"] {
+            assert!(format_matches_document(format, &sd_jwt), "{format} must accept an SD-JWT");
+            assert!(!format_matches_document(format, &jwt_vc), "{format} must not accept a JWT VC");
+            assert!(!format_matches_document(format, &ldp_vc), "{format} must not accept an LDP VC");
+        }
+        for format in ["w3cjwt", "jwt_vc_json", "jwt_vc", "vc+jwt"] {
+            assert!(format_matches_document(format, &jwt_vc), "{format} must accept a JWT VC");
+            assert!(!format_matches_document(format, &sd_jwt), "{format} must not accept an SD-JWT");
+        }
+        for format in ["ldp_vc", "vc+ldp"] {
+            assert!(format_matches_document(format, &ldp_vc), "{format} must accept an LDP VC");
+            assert!(!format_matches_document(format, &sd_jwt), "{format} must not accept an SD-JWT");
+        }
+        assert!(!format_matches_document("mso_mdoc", &sd_jwt));
+        assert!(!format_matches_document("unknown", &sd_jwt));
     }
 }

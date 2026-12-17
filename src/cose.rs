@@ -8,6 +8,10 @@ use crate::cose::serialized_as_cbor_value::SerializedAsCborValue;
 pub mod mac0;
 mod serialized_as_cbor_value;
 pub mod sign1;
+pub mod verifying_key;
+
+/// The coset version this crate uses, re-exported so dependants build COSE structures with the same types.
+pub use coset;
 
 /// Trait to represent the signature algorithm of a signer or verifier.
 pub trait SignatureAlgorithm {

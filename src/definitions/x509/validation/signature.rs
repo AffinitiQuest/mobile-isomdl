@@ -1,14 +1,13 @@
 use der::Encode;
-use ecdsa::{signature::Verifier, Signature, VerifyingKey};
-use p256::NistP256;
 use x509_cert::Certificate;
 
-use crate::definitions::x509::util::public_key;
+use crate::cose::verifying_key::AnyVerifyingKey;
 
-/// Check that the issuer certificate signed the subject certificate.
+/// Check that the issuer certificate signed the subject certificate: ECDSA on P-256 / P-384 / P-521 (with the
+/// certificate's SHA-256 / SHA-384 / SHA-512) or ML-DSA-44 / 65 / 87, chosen by the issuer key and the subject's
+/// signatureAlgorithm, which must agree.
 pub fn issuer_signed_subject(subject: &Certificate, issuer: &Certificate) -> bool {
-    // TODO: Support curves other than P-256.
-    let issuer_public_key: VerifyingKey<NistP256> = match public_key(issuer) {
+    let issuer_public_key = match AnyVerifyingKey::from_certificate(issuer) {
         Ok(pk) => pk,
         Err(e) => {
             tracing::error!("failed to decode issuer public key: {e:?}");
@@ -16,12 +15,9 @@ pub fn issuer_signed_subject(subject: &Certificate, issuer: &Certificate) -> boo
         }
     };
 
-    let sig: Signature<NistP256> = match Signature::from_der(subject.signature.raw_bytes()) {
-        Ok(sig) => sig,
-        Err(e) => {
-            tracing::error!("failed to parse subject signature: {e:?}");
-            return false;
-        }
+    let Some(signature) = subject.signature.as_bytes() else {
+        tracing::error!("subject signature BIT STRING has unused bits");
+        return false;
     };
 
     let tbs = match subject.tbs_certificate.to_der() {
@@ -32,10 +28,15 @@ pub fn issuer_signed_subject(subject: &Certificate, issuer: &Certificate) -> boo
         }
     };
 
-    match issuer_public_key.verify(&tbs, &sig) {
-        Ok(()) => true,
+    match issuer_public_key.verify_x509_signature(&subject.signature_algorithm.oid, &tbs, signature)
+    {
+        Ok(true) => true,
+        Ok(false) => {
+            tracing::info!("subject certificate signature could not be validated");
+            false
+        }
         Err(e) => {
-            tracing::info!("subject certificate signature could not be validated: {e:?}");
+            tracing::info!("subject certificate signature could not be validated: {e}");
             false
         }
     }

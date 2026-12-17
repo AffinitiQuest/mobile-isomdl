@@ -1,0 +1,76 @@
+{
+  "note": "Real realtime-issued TemporaryResidentVisa (ecdsa-sd-2023, P-256), derived by the wallet and presented over BLE on 2026-12-17: 10 filtered signatures, mandatoryIndexes 10..25, empty label map. The pre-rewrite parser rejected it.",
+  "verificationMethod": {
+    "id": "did:web:ldp-vc-es256-method.dids.aqvc.me#key_0",
+    "type": "JsonWebKey2020",
+    "controller": "did:web:ldp-vc-es256-method.dids.aqvc.me",
+    "publicKeyJwk": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "15dQZqbyCdw_eK11jPEjo0O1SjGWytiu5wY30ggdMnk",
+      "y": "YHa4Qqhq_PS4ohbfDuoYzyH6m7E5aqnjgaOetrByM-0"
+    }
+  },
+  "credential": {
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      {
+        "TemporaryResidentVisa": "https://w3id.org/aq/credential/v1/TemporaryResidentVisa",
+        "passportNo": "https://w3id.org/aq/credential/v1/passportNo",
+        "dob": "https://w3id.org/aq/credential/v1/dob",
+        "nationality": "https://w3id.org/aq/credential/v1/nationality",
+        "sex": "https://w3id.org/aq/credential/v1/sex",
+        "issuingCountry": "https://w3id.org/aq/credential/v1/issuingCountry",
+        "placeOfIssue": "https://w3id.org/aq/credential/v1/placeOfIssue",
+        "stayDuration": "https://w3id.org/aq/credential/v1/stayDuration",
+        "numEntries": "https://w3id.org/aq/credential/v1/numEntries",
+        "additional": "https://w3id.org/aq/credential/v1/additional"
+      }
+    ],
+    "id": "urn:uuid:7d8e7eb9-f8b1-47db-ac72-26907a243521",
+    "type": [
+      "VerifiableCredential",
+      "TemporaryResidentVisa"
+    ],
+    "issuer": "did:web:ldp-vc-es256-method.dids.aqvc.me",
+    "validFrom": "2026-12-17T12:36:26.950Z",
+    "validUntil": "2026-12-24T12:36:26.339Z",
+    "credentialStatus": [
+      {
+        "id": "https://mcxstorage.blob.core.windows.net/statuslists/ldp-vc-es256-method.dids.aqvc.me/5092e29b-332c-41b6-8172-a03c7528e352/revocation/16d5154c-58fe-4af3-8100-d4bd15a93e83.jwt#0",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "revocation",
+        "statusListIndex": "0",
+        "statusListCredential": "https://mcxstorage.blob.core.windows.net/statuslists/ldp-vc-es256-method.dids.aqvc.me/5092e29b-332c-41b6-8172-a03c7528e352/revocation/16d5154c-58fe-4af3-8100-d4bd15a93e83.jwt"
+      },
+      {
+        "id": "https://mcxstorage.blob.core.windows.net/statuslists/ldp-vc-es256-method.dids.aqvc.me/5092e29b-332c-41b6-8172-a03c7528e352/suspension/3bc1cce9-5d90-4767-9cea-11b81a10ccd5.jwt#0",
+        "type": "BitstringStatusListEntry",
+        "statusPurpose": "suspension",
+        "statusListIndex": "0",
+        "statusListCredential": "https://mcxstorage.blob.core.windows.net/statuslists/ldp-vc-es256-method.dids.aqvc.me/5092e29b-332c-41b6-8172-a03c7528e352/suspension/3bc1cce9-5d90-4767-9cea-11b81a10ccd5.jwt"
+      }
+    ],
+    "credentialSubject": {
+      "id": "did:jwk:eyJ5IjoiZ0NpVk9lR29jUXd0R0tQUFk3b0NZblliQWRCeGpGNTBTQzJSTGxDeTVzUSIsIngiOiJlUHE1WWh2QVp1MDhkd09FZnFybzRPM19vMXZWZnZkZzJaXy1RdC1sRXNrIiwia3R5IjoiRUMiLCJjcnYiOiJQLTI1NiJ9",
+      "additional": "06A5hxAQ8p2NHYf1wzaKK32D",
+      "dob": "Giz73ubtQ0aU3hPuz0kNWcp1oXCt",
+      "issuingCountry": "Cl4qwXHFab5d",
+      "name": "qhPNzxil0Zu6H5y",
+      "nationality": "6SkCfvizQ6NFkdSG",
+      "numEntries": "YkoQajN3iuBmGS",
+      "passportNo": "nCPquBMb",
+      "placeOfIssue": "dZdDDE",
+      "sex": "Rzh8RBH2LJn",
+      "stayDuration": "10GvvNYduFVTp7XOenvlQiWxhFWDt"
+    },
+    "proof": {
+      "type": "DataIntegrityProof",
+      "created": "2026-12-17T12:36:27Z",
+      "verificationMethod": "did:web:ldp-vc-es256-method.dids.aqvc.me#key_0",
+      "cryptosuite": "ecdsa-sd-2023",
+      "proofPurpose": "assertionMethod",
+      "proofValue": "u2V0BhVhAdlWZEJ0J2oa7ttT7OkDYX3wuFIy6szy_dNlG_QhwkBSF6sS_j4SiSO0SKtMppllE6byxVLxKIUJrdkyAhEBG2VgjgCQDAM3iG3pFyi-G0MD3wPtTUil7rZX1fbKKHrR_29q00WCKWEB30DNC4n5UXXs9IDUg2J9geb-qWWWO9nrwvaXifN2_ZdaTCuNHBPITwKyagQuewPKmrOFCyeUB0YpgfosRcvDAWECw7WmPO9febqrPblxor3q70zzxzhjCnmhD7_6ih_GU8vGlslb8XEyj3lcdIn0wEF8NJ8nS-bPxjbbdpqQ-Z9a8WECvZCWn0MOxXaX3rd7Yis3VQTue2Dl0Q04Q7-p_WbwWdjPkKOA15tnylwuPZk9KzPbspDz-XUmt9Vs9ZJDtmLnXWEDlsWI9aqZ1HA4GYyiivTUV717STeQeAUkw3-9UK7JLFHEeP4i7zyy18bMkWEwEB1ysubhLOrtHrZn8lGeRrxQFWECnXN39hrf5-Uge79vjILqDxFCkF8Wi5xbirLAXRfxn5Vm-8JSO-xpRavcUuWBpsWQfqSoscGmxgox9393SRnNRWEDruWWadNXlUFJKPGKasQ__qCdtQRsnJ-beOldqMh6Dc9Io1PyxL3dJd8tUYQtOIq6LiYiFG20j-h9Rey7tWThWWECvjA_BAB-bA7evbWLljdqN087tCbPTGgDQlRLMytMXcK36_pRVeaWNfJ5Z9hQMelEIi9KzqbFOX8HxYRXShzaaWEAjfbNpH5R-Rpq88UQg8IMNMVW2VtF3e4vyNzpbL2JLPX4OOcgaOY1V7aCxYpVYWfE6sLRoFtP2vcy0fs3mFA_kWEBwVNknkI_QNDuHIbi1gSneGlRq2YNz1BtwyWMAG8cBUl2BAj1I5XOBVxYCQ_oDGXK57f5dFgnPpJOTUf3FyyBYWECPZ0p8CRIat0KdEnxOMPwOstvzzU0ijcfa3fslW50nIX-O7ZE4imslZ5P1AnsoFZ18Coi5khI7xr43KL4J2P9toJAKCwwNDg8QERITFBUWFxgYGBk"
+    }
+  }
+}
